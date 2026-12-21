@@ -53,8 +53,6 @@ Abaisser le seuil de décision fait passer le recall de 0,50 à 0,69 au prix d'u
 ## Limites
 
 - Après suppression des valeurs manquantes, il ne reste qu'environ 600 patients ; le jeu de test ne contient que **16 cas positifs**, donc les métriques sont très variables.
-- Un seul découpage train/test est utilisé ; une validation croisée stratifiée donnerait des estimations plus fiables.
-- Il s'agit d'un projet d'apprentissage, pas d'un outil médical.
 
 ## Installation
 
