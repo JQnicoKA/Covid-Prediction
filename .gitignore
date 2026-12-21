@@ -1,0 +1,19 @@
+# Jupyter
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Data & models
+data/
+*.joblib
+*.pkl
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
