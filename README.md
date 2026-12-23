@@ -23,37 +23,46 @@ Les notebooks chargent le CSV directement depuis GitHub, aucun téléchargement 
 | Notebook | Contenu |
 |---|---|
 | [`01_eda.ipynb`](notebooks/01_eda.ipynb) | Analyse exploratoire : forme des données, valeurs manquantes, relations cible/variables, tests d'hypothèse (test de Student) |
-| [`02_preprocessing.ipynb`](notebooks/02_preprocessing.ipynb) | Six essais de prétraitement (stratégies d'imputation, sélection et création de variables), évalués avec un arbre de décision et des learning curves pour lutter contre l'overfitting |
-| [`03_modeling.ipynb`](notebooks/03_modeling.ipynb) | Comparaison de modèles, optimisation des hyperparamètres (`RandomizedSearchCV`), compromis précision/recall et choix du seuil de décision |
+| [`02_pretraitement.ipynb`](notebooks/02_pretraitement.ipynb) | Huit essais de pré-traitement (imputation, sélection et création de variables, `SelectKBest`, expansion polynomiale), évalués en validation croisée avec des learning curves |
+| [`03_modelisation.ipynb`](notebooks/03_modelisation.ipynb) | Comparaison de modèles, gestion du déséquilibre, optimisation du SVM (`RandomizedSearchCV`, validation imbriquée), choix du seuil de décision, évaluation finale et interprétation |
 
-**Pipeline final**
+**Méthode d'évaluation**
 
-1. Conserver l'âge, les variables sanguines et les variables virales (groupes identifiés par taux de valeurs manquantes lors de l'EDA)
-2. Encoder les résultats catégoriels (`positive` / `detected` → 1)
-3. Feature engineering : regrouper les tests viraux en une seule variable `est malade` (présence d'une autre infection)
-4. Supprimer les lignes contenant des valeurs manquantes
-5. `PolynomialFeatures` → `SelectKBest(f_classif)` → `StandardScaler` → `SVC`
-6. Optimiser les hyperparamètres sur le **recall**, puis abaisser le seuil de décision pour détecter plus de positifs
+- Un découpage train/test unique, stratifié, et un testset utilisé **une seule fois**, pour l'évaluation finale
+- Tous les choix (pré-traitement, modèle, hyperparamètres, seuil) sont faits par **validation croisée répétée** sur le trainset, avec les résultats en moyenne ± écart-type
+- Métrique principale : le **F2**, qui donne deux fois plus de poids au recall qu'à la précision
+
+**Pipeline final** (un seul objet scikit-learn, des données brutes à la prédiction)
+
+1. Périmètre : les patients ayant fait une prise de sang (603 patients, dont 83 positifs)
+2. Feature engineering : les 17 tests viraux résumés en `est malade` (autre infection détectée) et `teste viral`
+3. Imputation par la médiane des rares valeurs sanguines manquantes
+4. `StandardScaler` → `SVC(class_weight="balanced")`, avec les hyperparamètres optimisés sur le F2
+5. Seuil de décision choisi par validation croisée (`TunedThresholdClassifierCV`)
 
 ## Résultats
 
-Jeu de test : 111 patients, dont 16 positifs. Métriques sur la **classe positive** :
+Métriques sur la **classe positive** :
 
-| Modèle | Précision | Recall | F1 |
-|---|---|---|---|
-| Random Forest | 0,56 | 0,31 | 0,40 |
-| AdaBoost | 0,50 | 0,38 | 0,43 |
-| KNN | 0,53 | 0,50 | 0,52 |
-| SVM | 0,67 | 0,38 | 0,48 |
-| SVM optimisé | 0,50 | 0,50 | 0,50 |
-| **SVM optimisé, seuil = −1** | **≈ 0,41** | **0,69** | **0,51** |
+| Modèle (validation croisée sur le trainset) | PR-AUC | F2 | Recall | Précision |
+|---|---|---|---|---|
+| Hasard (`DummyClassifier`) | 0,15 | 0,14 | 0,13 | 0,16 |
+| Random Forest | 0,65 | 0,49 | 0,46 | 0,69 |
+| AdaBoost | 0,61 | 0,50 | 0,48 | 0,64 |
+| KNN | 0,56 | 0,52 | 0,51 | 0,62 |
+| SVM | 0,68 | 0,49 | 0,46 | 0,73 |
+| SVM, `class_weight="balanced"` | 0,73 | 0,74 | 0,83 | 0,53 |
+| **SVM optimisé + seuil ajusté** | **0,71** | **0,74** | **0,88** | **0,47** |
 
-Abaisser le seuil de décision fait passer le recall de 0,50 à 0,69 au prix d'une baisse de précision, ce qui correspond à un usage de dépistage.
+- **Le gain principal vient du traitement du déséquilibre des classes** : le recall du SVM passe de 0,46 à 0,83.
+- Estimation la plus prudente (validation imbriquée, qui inclut la recherche d'hyperparamètres) : F2 de 0,71 ± 0,09, recall de 0,80.
+- **Testset** (121 patients, dont 17 positifs) : recall de 0,59 et précision de 0,29. C'est nettement en dessous de la validation croisée : avec 17 positifs, chaque malade compte pour 6 points de recall.
+- Variables les plus utilisées : leucocytes, éosinophiles, plaquettes, et la présence d'une autre infection virale.
 
 ## Limites
 
-- Après suppression des valeurs manquantes, il ne reste qu'environ 600 patients ; le jeu de test ne contient que **16 cas positifs**, donc les métriques sont très variables.
-- Un seul découpage train/test est utilisé ; une validation croisée stratifiée donnerait des estimations plus fiables.
+- Seuls **603 patients** ont des analyses sanguines, dont 83 positifs : les estimations restent très incertaines, comme le montre l'écart entre validation croisée et testset.
+- Les données viennent d'un seul hôpital, au début de la pandémie (2020).
 - Il s'agit d'un projet d'apprentissage, pas d'un outil médical.
 
 ## Installation
