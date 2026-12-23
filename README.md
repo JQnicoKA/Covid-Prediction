@@ -63,7 +63,6 @@ Métriques sur la **classe positive** :
 
 - Seuls **603 patients** ont des analyses sanguines, dont 83 positifs : les estimations restent très incertaines, comme le montre l'écart entre validation croisée et testset.
 - Les données viennent d'un seul hôpital, au début de la pandémie (2020).
-- Il s'agit d'un projet d'apprentissage, pas d'un outil médical.
 
 ## Installation
 
